@@ -102,3 +102,8 @@ Approach and sensor access follow keytremor's `kt-imu` and `kt-hidtime` helpers 
 olvvier/apple-silicon-accelerometer and taigrr/apple-silicon-accelerometer (MIT); their notices are in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). keytremor's acceptable-use note
 applies here too: use it on your own typing on your own hardware.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Parts adapted from other MIT projects keep their notices in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
