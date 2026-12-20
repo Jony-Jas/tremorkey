@@ -17,7 +17,7 @@ An impact that no keyboard or pointer event explains, strong enough to match wha
 ## Build and run
 
 ```bash
-swiftc -O -swift-version 5 tremorkey.swift -o tremorkey   # already built once
+swiftc -O -swift-version 5 tremorkey.swift -o tremorkey   # build (the binary is not in the repo)
 ./tremorkey probe        # sensors, HID timing, permission status
 ./tremorkey calibrate    # a few minutes, interactive, needs a real terminal (--keys "space,{" for several dead keys)
 ./tremorkey run --dry-run --verbose   # prints SPACE where it would post a space; posts nothing
@@ -27,6 +27,23 @@ swiftc -O -swift-version 5 tremorkey.swift -o tremorkey   # already built once
 `run` needs **Accessibility** permission for the terminal app you start it from (System Settings > Privacy &
 Security > Accessibility), because posting a key press is gated by macOS. Detection itself needs no permission.
 Use a normal Terminal/iTerm window; if you launch from another app, that app is the one to allow.
+
+### `tremor` shell command (zsh)
+
+`tremor.zsh` defines a `tremor` command so you can start it from any folder. Add this to `~/.zshrc` (with the path of
+your clone) and open a new terminal:
+
+```bash
+source ~/Documents/Jony/tremorkey/tremor.zsh
+```
+
+```bash
+tremor                      # start it (same as tremor run)
+tremor --dry-run --verbose  # flags on their own go to run
+tremor calibrate --keys "space,{"
+tremor probe
+tremor build                # compile the binary after cloning or pulling
+```
 
 ## Calibration
 
