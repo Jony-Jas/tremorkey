@@ -993,28 +993,65 @@ func cmdRun(dry: Bool, verbose: Bool, typingWindow: Double, thresholdOverride: D
 
 // MARK: - main
 
-let args = Array(CommandLine.arguments.dropFirst())
-func value(_ flag: String) -> String? {
-    guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
-    return args[i + 1]
+let usage = """
+tremorkey: replace dead MacBook keys (space, or others) by detecting their press from the motion sensor.
+
+  tremorkey probe                      check sensors, HID timing and permissions
+  tremorkey calibrate [--keys "space,{"]   teach it your dead key(s) (a few minutes; default: space)
+  tremorkey run [--dry-run] [--verbose] [--typing-window S] [--threshold X] [--candidate X]
+"""
+
+/// Strict parsing of what follows the command: anything not listed is an error, so a typo such as
+/// `--dryrun` can never quietly start live mode. Returns the switches given and each valued flag's text.
+func parseArgs(_ command: String, _ rest: [String], switches: Set<String>, valued: Set<String>)
+    -> (on: Set<String>, values: [String: String]) {
+    var on = Set<String>()
+    var values: [String: String] = [:]
+    var i = 0
+    while i < rest.count {
+        let a = rest[i]
+        if switches.contains(a) {
+            on.insert(a)
+        } else if valued.contains(a) {
+            guard i + 1 < rest.count, !rest[i + 1].hasPrefix("--") else { fail("\(a) needs a value\n\n\(usage)", code: 64) }
+            values[a] = rest[i + 1]
+            i += 1
+        } else {
+            let hint = a.hasPrefix("-") ? "" : " (commands are probe, calibrate and run, and go first)"
+            let allowed = (switches.union(valued)).sorted().joined(separator: " ")
+            fail("unknown argument \"\(a)\" for `\(command)`\(hint). Allowed: \(allowed.isEmpty ? "none" : allowed)\n\n\(usage)", code: 64)
+        }
+        i += 1
+    }
+    return (on, values)
 }
+
+/// A number flag's value, or the default when absent. A value that is not a number in range is an error.
+func number(_ v: [String: String], _ flag: String, min: Double, orDefault d: Double?) -> Double? {
+    guard let text = v[flag] else { return d }
+    guard let x = Double(text), x.isFinite, x >= min else { fail("\(flag) needs a number of at least \(min), got \"\(text)\"", code: 64) }
+    return x
+}
+
+let args = Array(CommandLine.arguments.dropFirst())
+let rest = Array(args.dropFirst())
 
 switch args.first {
 case "probe":
+    _ = parseArgs("probe", rest, switches: [], valued: [])
     cmdProbe()
 case "calibrate":
-    cmdCalibrate(keys: parseKeys(value("--keys") ?? "space"))
+    let p = parseArgs("calibrate", rest, switches: [], valued: ["--keys"])
+    cmdCalibrate(keys: parseKeys(p.values["--keys"] ?? "space"))
 case "run":
-    cmdRun(dry: args.contains("--dry-run"), verbose: args.contains("--verbose"),
-           typingWindow: Double(value("--typing-window") ?? "") ?? 3.0,
-           thresholdOverride: Double(value("--threshold") ?? ""),
-           candidateOverride: Double(value("--candidate") ?? ""))
+    let p = parseArgs("run", rest, switches: ["--dry-run", "--verbose"],
+                      valued: ["--typing-window", "--threshold", "--candidate"])
+    cmdRun(dry: p.on.contains("--dry-run"), verbose: p.on.contains("--verbose"),
+           typingWindow: number(p.values, "--typing-window", min: 0.1, orDefault: 3.0)!,
+           thresholdOverride: number(p.values, "--threshold", min: 0, orDefault: nil),
+           candidateOverride: number(p.values, "--candidate", min: 0, orDefault: nil))
+case nil, "help", "-h", "--help":
+    print(usage)
 default:
-    print("""
-    tremorkey: replace dead MacBook keys (space, or others) by detecting their press from the motion sensor.
-
-      tremorkey probe                      check sensors, HID timing and permissions
-      tremorkey calibrate [--keys "space,{"]   teach it your dead key(s) (a few minutes; default: space)
-      tremorkey run [--dry-run] [--verbose] [--typing-window S] [--threshold X] [--candidate X]
-    """)
+    fail("unknown command \"\(args[0])\"\n\n\(usage)", code: 64)
 }
