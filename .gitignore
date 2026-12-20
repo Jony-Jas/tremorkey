@@ -1,0 +1,4 @@
+# build output: rebuild with  swiftc -O -swift-version 5 tremorkey.swift -o tremorkey
+/tremorkey
+*.dSYM/
+.DS_Store
